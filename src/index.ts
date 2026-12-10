@@ -48,7 +48,8 @@ class Bot {
         console.log("Cargando comandos...");
 
         this.commands.clear();
-        const files = globSync("/commands/**/*.{ts,js}");
+        const commandsPath = path.join(import.meta.dirname, "events");
+        const files = globSync(`/${commandsPath}}/**/*.{ts,js}`);
 
         if (files.length) {
             for (const file of files) {
@@ -56,7 +57,7 @@ class Bot {
                     const moduleUrl = pathToFileURL(path.resolve(file)).href;
                     // oxlint-disable-next-line no-await-in-loop
                     const command = (await import(moduleUrl)).default as Command;
-                    const name = splitByCaseChange(path.basename(moduleUrl)).join("_");
+                    const name = splitByCaseChange(path.parse(file).name).join("_");
 
                     const relativePath = path
                         .relative(path.resolve(__dirname, "../commands"), path.resolve(file))
