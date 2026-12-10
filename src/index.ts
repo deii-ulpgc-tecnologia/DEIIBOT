@@ -78,6 +78,8 @@ class Bot {
                 }
             }
         }
+
+        console.log("Eventos cargados");
     }
 }
 
