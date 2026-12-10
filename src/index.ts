@@ -47,7 +47,8 @@ class Bot {
         console.log("Cargando botones...");
 
         this.buttons.clear();
-        const files = globSync("/buttons/**/*.{ts,js}");
+        const buttonsPath = path.join(import.meta.dirname, "events");
+        const files = globSync(`${buttonsPath}/**/*.{ts,js}`);
 
         if (files.length) {
             for (const file of files) {
@@ -55,7 +56,7 @@ class Bot {
                     const moduleUrl = pathToFileURL(path.resolve(file)).href;
                     // oxlint-disable-next-line no-await-in-loop
                     const button = (await import(moduleUrl)).default as Button;
-                    const name = path.basename(moduleUrl);
+                    const name = path.parse(file).name;
                     this.buttons.set(name, button);
                 } catch (error) {
                     console.error(error);
