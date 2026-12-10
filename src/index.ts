@@ -49,7 +49,7 @@ class Bot {
 
         this.commands.clear();
         const commandsPath = path.join(import.meta.dirname, "events");
-        const files = globSync(`/${commandsPath}}/**/*.{ts,js}`);
+        const files = globSync(`${commandsPath}}/**/*.{ts,js}`);
 
         if (files.length) {
             for (const file of files) {
