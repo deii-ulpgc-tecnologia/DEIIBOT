@@ -4,6 +4,7 @@ import { BotData } from "@/types/BotData";
 export interface Command {
     data: SlashCommandBuilder;
     permission?: string[];
+    category?: string;
     run(botData: BotData, interaction: ChatInputCommandInteraction): Promise<void>;
     autocomplete?(botData: BotData, interaction: ChatInputCommandInteraction): Promise<void>;
 }
