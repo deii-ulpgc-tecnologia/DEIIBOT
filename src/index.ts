@@ -4,6 +4,9 @@ import { Command } from "@/types/Command";
 import { Event } from "@/types/Event";
 import { Button } from "@/types/Button";
 import { Modal } from "@/types/Modal";
+import { globSync } from "node:fs";
+import { pathToFileURL } from "node:url";
+import path from "node:path";
 
 loadEnvFile(".env");
 
@@ -38,6 +41,29 @@ class Bot {
         this.client.once(Events.ClientReady, (readyClient) => {
             console.log(`Ready! Logged in as ${readyClient.user.tag}`);
         });
+    }
+
+    private async loadModals() {
+        console.log("Cargando modales...");
+
+        this.modals.clear();
+        const files = globSync("/modals/**/*.{ts,js}");
+
+        if (files.length) {
+            for (const file of files) {
+                try {
+                    const moduleUrl = pathToFileURL(path.resolve(file)).href;
+                    // oxlint-disable-next-line no-await-in-loop
+                    const modal = (await import(moduleUrl)).default as Modal;
+                    const name = path.basename(moduleUrl);
+                    this.modals.set(name, modal);
+                } catch (error) {
+                    console.error(error);
+                }
+            }
+        }
+
+        console.log("Modales cargadas");
     }
 }
 
