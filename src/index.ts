@@ -47,7 +47,8 @@ class Bot {
         console.log("Cargando modales...");
 
         this.modals.clear();
-        const files = globSync("/modals/**/*.{ts,js}");
+        const modalsPath = path.join(import.meta.dirname, "events");
+        const files = globSync(`${modalsPath}/**/*.{ts,js}`);
 
         if (files.length) {
             for (const file of files) {
