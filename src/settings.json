@@ -60,10 +60,6 @@
     "permissions": {
         "commands.create": ["representative", "governing_board"]
     },
-    "settings": {
-        "language": "es",
-        "timezone": "UTC"
-    },
     "welcomeChannel": "1148310578390110249",
     "newsChannel": "1357428670997729461",
     "generalChannel": "413655453159915525"

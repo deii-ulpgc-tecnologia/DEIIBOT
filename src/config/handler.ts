@@ -1,29 +1,24 @@
+import { permissionKey } from "@/types/Permissions";
+import { snowflake } from "@/types/Snowflake";
 import fs from "node:fs";
 import path from "node:path";
+import { infer as inferation, array, object, record, string, prettifyError } from "zod/mini";
 
-export interface BotSettings {
-    prefix: string;
-    clientId: string;
-    guildId?: string;
-    owners: string[];
-}
+const config = object({
+    roles: record(
+        string(),
+        object({
+            id: snowflake,
+            label: string(),
+        }),
+    ),
+    permissions: record(permissionKey, array(string())),
+    welcomeChannel: snowflake,
+    newsChannel: snowflake,
+    generalChannel: snowflake,
+});
 
-function isValidSettings(data: unknown): data is BotSettings {
-    if (typeof data !== "object" || data === null) return false;
-
-    const obj = data as Record<string, unknown>;
-
-    return (
-        typeof obj.prefix === "string" &&
-        obj.prefix.trim().length > 0 &&
-        typeof obj.clientId === "string" &&
-        obj.clientId.trim().length > 0 &&
-        Array.isArray(obj.owners) &&
-        obj.owners.every((id) => typeof id === "string")
-    );
-}
-
-export function loadSettings(relativePath = "settings.json"): BotSettings {
+export function loadSettings(relativePath = "settings.json"): inferation<typeof config> {
     const fullPath = path.resolve(process.cwd(), relativePath);
 
     if (!fs.existsSync(fullPath)) {
@@ -47,9 +42,12 @@ export function loadSettings(relativePath = "settings.json"): BotSettings {
         throw new Error(`[Config] El archivo ${relativePath} no contiene un JSON válido.`);
     }
 
-    if (!isValidSettings(parsedData)) {
-        throw new Error(`[Config] La estructura o los tipos de ${relativePath} son inválidos.`);
-    }
+    const result = config.safeParse(parsedData);
 
-    return parsedData;
+    if (!result.success)
+        throw new Error(
+            `[Config] Configuración inválida en ${relativePath}:\n${prettifyError(result.error)}`,
+        );
+
+    return result.data;
 }
