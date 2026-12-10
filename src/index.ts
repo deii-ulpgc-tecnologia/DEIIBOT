@@ -7,7 +7,7 @@ import { Modal } from "@/types/Modal";
 import { globSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import path from "node:path";
-import { lowerFirst } from "@/lib/StringUtils";
+import { splitByCaseChange, lowerFirst } from "@/lib/StringUtils";
 
 loadEnvFile(".env");
 
@@ -87,6 +87,42 @@ class Bot {
         }
 
         console.log("Eventos cargados");
+    }
+
+    private async loadCommands() {
+        console.log("Cargando comandos...");
+
+        this.commands.clear();
+        const commandsPath = path.join(import.meta.dirname, "events");
+        const files = globSync(`${commandsPath}}/**/*.{ts,js}`);
+
+        if (files.length) {
+            for (const file of files) {
+                try {
+                    const moduleUrl = pathToFileURL(path.resolve(file)).href;
+                    // oxlint-disable-next-line no-await-in-loop
+                    const command = (await import(moduleUrl)).default as Command;
+                    const name = splitByCaseChange(path.parse(file).name).join("_");
+
+                    const relativePath = path
+                        .relative(path.resolve(__dirname, "../commands"), path.resolve(file))
+                        .replace(/\\/g, "/");
+                    const category = relativePath.split("/")[0];
+
+                    if (category && category !== path.basename(file)) {
+                        command.category = category;
+                    } else {
+                        command.category = "General";
+                    }
+
+                    this.commands.set(name, command);
+                } catch (error) {
+                    console.error(error);
+                }
+            }
+        }
+
+        console.log("Comandos cargados");
     }
 }
 
