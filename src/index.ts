@@ -48,7 +48,8 @@ class Bot {
         console.log("Cargando eventos...");
 
         this.events.clear();
-        const files = globSync("/events/**/*.{ts,js}");
+        const eventsPath = path.join(import.meta.dirname, "events");
+        const files = globSync(`/${eventsPath}}/**/*.{ts,js}`);
 
         if (files.length) {
             for (const file of files) {
@@ -56,9 +57,10 @@ class Bot {
                     const moduleUrl = pathToFileURL(path.resolve(file)).href;
                     // oxlint-disable-next-line no-await-in-loop
                     const event = (await import(moduleUrl)).default as Event;
-                    const name = lowerFirst(path.basename(moduleUrl));
+                    const name = lowerFirst(path.parse(file).name);
                     this.events.set(name, event);
-                    this.client.on(name, (...args) =>
+
+                    const handler = (...args: any[]) =>
                         event.run(
                             {
                                 client: this.client,
@@ -71,8 +73,13 @@ class Bot {
                                 config: {},
                             },
                             ...(args as ClientEvents[keyof ClientEvents]),
-                        ),
-                    );
+                        );
+
+                    if (event.once) {
+                        this.client.once(name, handler);
+                    } else {
+                        this.client.on(name, handler);
+                    }
                 } catch (error) {
                     console.error(error);
                 }
