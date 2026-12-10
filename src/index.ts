@@ -1,9 +1,13 @@
 import { loadEnvFile } from "node:process";
-import { Client, Events, GatewayIntentBits, Collection } from "discord.js";
+import { Client, Events, GatewayIntentBits, Collection, ClientEvents } from "discord.js";
 import { Command } from "@/types/Command";
 import { Event } from "@/types/Event";
 import { Button } from "@/types/Button";
 import { Modal } from "@/types/Modal";
+import { globSync } from "node:fs";
+import { pathToFileURL } from "node:url";
+import path from "node:path";
+import { lowerFirst } from "@/lib/StringUtils";
 
 loadEnvFile(".env");
 
@@ -38,6 +42,42 @@ class Bot {
         this.client.once(Events.ClientReady, (readyClient) => {
             console.log(`Ready! Logged in as ${readyClient.user.tag}`);
         });
+    }
+
+    private async loadEvents() {
+        console.log("Cargando eventos...");
+
+        this.events.clear();
+        const files = globSync("/events/**/*.{ts,js}");
+
+        if (files.length) {
+            for (const file of files) {
+                try {
+                    const moduleUrl = pathToFileURL(path.resolve(file)).href;
+                    // oxlint-disable-next-line no-await-in-loop
+                    const event = (await import(moduleUrl)).default as Event;
+                    const name = lowerFirst(path.basename(moduleUrl));
+                    this.events.set(name, event);
+                    this.client.on(name, (...args) =>
+                        event.run(
+                            {
+                                client: this.client,
+                                collections: {
+                                    commands: this.commands,
+                                    events: this.events,
+                                    buttons: this.buttons,
+                                    modals: this.modals,
+                                },
+                                config: {},
+                            },
+                            ...(args as ClientEvents[keyof ClientEvents]),
+                        ),
+                    );
+                } catch (error) {
+                    console.error(error);
+                }
+            }
+        }
     }
 }
 
