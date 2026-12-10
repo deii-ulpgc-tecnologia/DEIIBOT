@@ -1,5 +1,11 @@
 import { loadEnvFile } from "node:process";
-import { Client, Events, GatewayIntentBits, Collection, ClientEvents } from "discord.js";
+import {
+    Client,
+    Events,
+    GatewayIntentBits,
+    Collection,
+    ClientEvents,
+} from "discord.js";
 import { Command } from "@/types/Command";
 import { Event } from "@/types/Event";
 import { Button } from "@/types/Button";
@@ -33,7 +39,9 @@ class Bot {
 
     async start() {
         if (!process.env.TOKEN) {
-            throw new Error("TOKEN is not defined in the environment variables.");
+            throw new Error(
+                "TOKEN is not defined in the environment variables.",
+            );
         }
         await this.client.login(process.env.TOKEN);
     }
@@ -101,11 +109,17 @@ class Bot {
                 try {
                     const moduleUrl = pathToFileURL(path.resolve(file)).href;
                     // oxlint-disable-next-line no-await-in-loop
-                    const command = (await import(moduleUrl)).default as Command;
-                    const name = splitByCaseChange(path.parse(file).name).join("_");
+                    const command = (await import(moduleUrl))
+                        .default as Command;
+                    const name = splitByCaseChange(path.parse(file).name).join(
+                        "_",
+                    );
 
                     const relativePath = path
-                        .relative(path.resolve(__dirname, "../commands"), path.resolve(file))
+                        .relative(
+                            path.resolve(__dirname, "../commands"),
+                            path.resolve(file),
+                        )
                         .replace(/\\/g, "/");
                     const category = relativePath.split("/")[0];
 
@@ -123,6 +137,30 @@ class Bot {
         }
 
         console.log("Comandos cargados");
+    }
+
+    private async loadModals() {
+        console.log("Cargando modales...");
+
+        this.modals.clear();
+        const modalsPath = path.join(import.meta.dirname, "events");
+        const files = globSync(`${modalsPath}/**/*.{ts,js}`);
+
+        if (files.length) {
+            for (const file of files) {
+                try {
+                    const moduleUrl = pathToFileURL(path.resolve(file)).href;
+                    // oxlint-disable-next-line no-await-in-loop
+                    const modal = (await import(moduleUrl)).default as Modal;
+                    const name = path.parse(file).name;
+                    this.modals.set(name, modal);
+                } catch (error) {
+                    console.error(error);
+                }
+            }
+        }
+
+        console.log("Modales cargadas");
     }
 }
 
