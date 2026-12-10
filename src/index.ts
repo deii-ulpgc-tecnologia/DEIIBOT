@@ -4,6 +4,10 @@ import { Command } from "@/types/Command";
 import { Event } from "@/types/Event";
 import { Button } from "@/types/Button";
 import { Modal } from "@/types/Modal";
+import { globSync } from "node:fs";
+import { pathToFileURL } from "node:url";
+import path from "node:path";
+import { splitByCaseChange } from "@/lib/StringUtils";
 
 loadEnvFile(".env");
 
@@ -38,6 +42,41 @@ class Bot {
         this.client.once(Events.ClientReady, (readyClient) => {
             console.log(`Ready! Logged in as ${readyClient.user.tag}`);
         });
+    }
+
+    private async loadCommands() {
+        console.log("Cargando comandos...");
+
+        this.commands.clear();
+        const files = globSync("/commands/**/*.{ts,js}");
+
+        if (files.length) {
+            for (const file of files) {
+                try {
+                    const moduleUrl = pathToFileURL(path.resolve(file)).href;
+                    // oxlint-disable-next-line no-await-in-loop
+                    const command = (await import(moduleUrl)).default as Command;
+                    const name = splitByCaseChange(path.basename(moduleUrl)).join("_");
+
+                    const relativePath = path
+                        .relative(path.resolve(__dirname, "../commands"), path.resolve(file))
+                        .replace(/\\/g, "/");
+                    const category = relativePath.split("/")[0];
+
+                    if (category && category !== path.basename(file)) {
+                        command.category = category;
+                    } else {
+                        command.category = "General";
+                    }
+
+                    this.commands.set(name, command);
+                } catch (error) {
+                    console.error(error);
+                }
+            }
+        }
+
+        console.log("Comandos cargados");
     }
 }
 
