@@ -56,7 +56,7 @@ class Bot {
                     const moduleUrl = pathToFileURL(path.resolve(file)).href;
                     // oxlint-disable-next-line no-await-in-loop
                     const modal = (await import(moduleUrl)).default as Modal;
-                    const name = path.basename(moduleUrl);
+                    const name = path.parse(file).name;
                     this.modals.set(name, modal);
                 } catch (error) {
                     console.error(error);
