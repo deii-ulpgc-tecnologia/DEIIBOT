@@ -94,7 +94,7 @@ class Bot {
 
         this.commands.clear();
         const commandsPath = path.join(import.meta.dirname, "commands");
-        const files = globSync(`${commandsPath}}/**/*.{ts,js}`);
+        const files = globSync(`${commandsPath}/**/*.{ts,js}`);
 
         if (files.length) {
             for (const file of files) {
@@ -105,7 +105,7 @@ class Bot {
                     const name = splitByCaseChange(path.parse(file).name).join("_");
 
                     const relativePath = path
-                        .relative(path.join(import.meta.dirname, "modals"), path.resolve(file))
+                        .relative(path.join(import.meta.dirname, "commands"), path.resolve(file))
                         .replace(/\\/g, "/");
                     const category = relativePath.split("/")[0];
 
