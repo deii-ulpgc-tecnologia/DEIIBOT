@@ -1,11 +1,5 @@
 import { loadEnvFile } from "node:process";
-import {
-    Client,
-    Events,
-    GatewayIntentBits,
-    Collection,
-    ClientEvents,
-} from "discord.js";
+import { Client, Events, GatewayIntentBits, Collection, ClientEvents } from "discord.js";
 import { Command } from "@/types/Command";
 import { Event } from "@/types/Event";
 import { Button } from "@/types/Button";
@@ -39,9 +33,7 @@ class Bot {
 
     async start() {
         if (!process.env.TOKEN) {
-            throw new Error(
-                "TOKEN is not defined in the environment variables.",
-            );
+            throw new Error("TOKEN is not defined in the environment variables.");
         }
         await this.client.login(process.env.TOKEN);
     }
@@ -57,7 +49,7 @@ class Bot {
 
         this.events.clear();
         const eventsPath = path.join(import.meta.dirname, "events");
-        const files = globSync(`${eventsPath}}/**/*.{ts,js}`);
+        const files = globSync(`${eventsPath}/**/*.{ts,js}`);
 
         if (files.length) {
             for (const file of files) {
@@ -101,7 +93,7 @@ class Bot {
         console.log("Cargando comandos...");
 
         this.commands.clear();
-        const commandsPath = path.join(import.meta.dirname, "events");
+        const commandsPath = path.join(import.meta.dirname, "commands");
         const files = globSync(`${commandsPath}}/**/*.{ts,js}`);
 
         if (files.length) {
@@ -109,17 +101,11 @@ class Bot {
                 try {
                     const moduleUrl = pathToFileURL(path.resolve(file)).href;
                     // oxlint-disable-next-line no-await-in-loop
-                    const command = (await import(moduleUrl))
-                        .default as Command;
-                    const name = splitByCaseChange(path.parse(file).name).join(
-                        "_",
-                    );
+                    const command = (await import(moduleUrl)).default as Command;
+                    const name = splitByCaseChange(path.parse(file).name).join("_");
 
                     const relativePath = path
-                        .relative(
-                            path.resolve(__dirname, "../commands"),
-                            path.resolve(file),
-                        )
+                        .relative(path.join(import.meta.dirname, "modals"), path.resolve(file))
                         .replace(/\\/g, "/");
                     const category = relativePath.split("/")[0];
 
@@ -143,7 +129,7 @@ class Bot {
         console.log("Cargando modales...");
 
         this.modals.clear();
-        const modalsPath = path.join(import.meta.dirname, "events");
+        const modalsPath = path.join(import.meta.dirname, "modals");
         const files = globSync(`${modalsPath}/**/*.{ts,js}`);
 
         if (files.length) {
@@ -161,6 +147,30 @@ class Bot {
         }
 
         console.log("Modales cargadas");
+    }
+
+    private async loadButtons() {
+        console.log("Cargando botones...");
+
+        this.buttons.clear();
+        const buttonsPath = path.join(import.meta.dirname, "buttons");
+        const files = globSync(`${buttonsPath}/**/*.{ts,js}`);
+
+        if (files.length) {
+            for (const file of files) {
+                try {
+                    const moduleUrl = pathToFileURL(path.resolve(file)).href;
+                    // oxlint-disable-next-line no-await-in-loop
+                    const button = (await import(moduleUrl)).default as Button;
+                    const name = path.parse(file).name;
+                    this.buttons.set(name, button);
+                } catch (error) {
+                    console.error(error);
+                }
+            }
+        }
+
+        console.log("Botones cargados");
     }
 }
 
