@@ -8,6 +8,7 @@ import { globSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import path from "node:path";
 import { splitByCaseChange, lowerFirst } from "@/lib/StringUtils";
+import { antiCrash } from "@/antiCrash";
 
 loadEnvFile(".env");
 
@@ -28,6 +29,7 @@ class Bot {
             ],
         });
 
+        antiCrash(this.client);
         this.registerEvents();
     }
 
