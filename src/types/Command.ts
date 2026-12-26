@@ -1,4 +1,5 @@
 import type { ChatInputCommandInteraction, SlashCommandBuilder } from "discord.js";
+import type { AutocompleteInteraction } from "discord.js";
 import { BotData } from "@/types/BotData";
 
 export interface Command {
@@ -6,5 +7,5 @@ export interface Command {
     permission?: string[];
     category?: string;
     run(botData: BotData, interaction: ChatInputCommandInteraction): Promise<void>;
-    autocomplete?(botData: BotData, interaction: ChatInputCommandInteraction): Promise<void>;
+    autocomplete?: (botData: BotData, interaction: AutocompleteInteraction) => Promise<void>;
 }
