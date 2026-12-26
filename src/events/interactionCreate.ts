@@ -1,4 +1,3 @@
-// src/events/interactionCreate.ts
 import { ClientEvents, Events, Interaction, MessageFlags, RepliableInteraction } from "discord.js";
 import type { BotData } from "@/types/BotData";
 import type { Event } from "@/types/Event";
