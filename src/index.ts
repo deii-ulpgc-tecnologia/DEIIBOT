@@ -8,7 +8,8 @@ import { globSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import path from "node:path";
 import { lowerFirst } from "@/lib/StringUtils";
-import { loadSettings } from "./config/handler";
+import { loadSettings } from "@/config/handler";
+import { antiCrash } from "@/antiCrash";
 
 loadEnvFile(".env");
 
@@ -29,6 +30,8 @@ class Bot {
                 GatewayIntentBits.MessageContent,
             ],
         });
+      
+        antiCrash(this.client);
     }
 
     async start() {
