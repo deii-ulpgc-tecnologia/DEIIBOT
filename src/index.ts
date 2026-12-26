@@ -1,5 +1,5 @@
 import { loadEnvFile } from "node:process";
-import { Client, Events, GatewayIntentBits, Collection, ClientEvents } from "discord.js";
+import { Client, GatewayIntentBits, Collection, ClientEvents } from "discord.js";
 import { Command } from "@/types/Command";
 import { Event } from "@/types/Event";
 import { Button } from "@/types/Button";
@@ -7,13 +7,15 @@ import { Modal } from "@/types/Modal";
 import { globSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import path from "node:path";
-import { splitByCaseChange, lowerFirst } from "@/lib/StringUtils";
+import { lowerFirst } from "@/lib/StringUtils";
+import { loadSettings } from "@/config/handler";
 import { antiCrash } from "@/antiCrash";
 
 loadEnvFile(".env");
 
 class Bot {
     private readonly client: Client;
+    private config: Record<string, unknown> = {};
 
     public readonly commands = new Collection<string, Command>();
     public readonly events = new Collection<string, Event>();
@@ -28,22 +30,21 @@ class Bot {
                 GatewayIntentBits.MessageContent,
             ],
         });
-
+      
         antiCrash(this.client);
-        this.registerEvents();
     }
 
     async start() {
         if (!process.env.TOKEN) {
             throw new Error("TOKEN is not defined in the environment variables.");
         }
-        await this.client.login(process.env.TOKEN);
-    }
 
-    private registerEvents() {
-        this.client.once(Events.ClientReady, (readyClient) => {
-            console.log(`Ready! Logged in as ${readyClient.user.tag}`);
-        });
+        this.config = loadSettings();
+        await this.loadEvents();
+        await this.loadCommands();
+        await this.loadModals();
+        await this.loadButtons();
+        await this.client.login(process.env.TOKEN);
     }
 
     private async loadEvents() {
@@ -72,7 +73,7 @@ class Bot {
                                     buttons: this.buttons,
                                     modals: this.modals,
                                 },
-                                config: {},
+                                config: this.config,
                             },
                             ...(args as ClientEvents[keyof ClientEvents]),
                         );
@@ -104,7 +105,6 @@ class Bot {
                     const moduleUrl = pathToFileURL(path.resolve(file)).href;
                     // oxlint-disable-next-line no-await-in-loop
                     const command = (await import(moduleUrl)).default as Command;
-                    const name = splitByCaseChange(path.parse(file).name).join("_");
 
                     const relativePath = path
                         .relative(path.join(import.meta.dirname, "commands"), path.resolve(file))
@@ -117,7 +117,7 @@ class Bot {
                         command.category = "General";
                     }
 
-                    this.commands.set(name, command);
+                    this.commands.set(command.data.name, command);
                 } catch (error) {
                     console.error(error);
                 }
