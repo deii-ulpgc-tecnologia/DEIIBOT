@@ -28,7 +28,8 @@
         "audit": "pnpm audit",
         "audit:fix": "pnpm audit fix",
         "check:deps": "pnpx npm-check-updates",
-        "update:deps": "pnpx npm-check-updates -u"
+        "update:deps": "pnpx npm-check-updates -u",
+        "typecheck": "tsc --noEmit"
     },
     "dependencies": {
         "@napi-rs/canvas": "1.0.13",

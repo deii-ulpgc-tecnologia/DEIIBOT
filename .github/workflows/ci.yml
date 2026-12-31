@@ -1,0 +1,65 @@
+name: CI
+
+on:
+    push:
+        branches:
+            - main
+    pull_request:
+
+permissions:
+    contents: read
+
+jobs:
+    lint:
+        name: Lint
+        runs-on: ubuntu-latest
+
+        steps:
+            - name: Checkout repository
+              uses: actions/checkout@v4
+
+            - name: Set up project
+              uses: ./.github/actions/setup
+
+            - name: Check lint
+              run: pnpm lint:check
+
+    typecheck:
+        name: TypeScript
+        runs-on: ubuntu-latest
+
+        steps:
+            - name: Checkout repository
+              uses: actions/checkout@v4
+
+            - name: Set up project
+              uses: ./.github/actions/setup
+
+            - name: Check types
+              run: pnpm typecheck
+
+    format:
+        name: Format
+        runs-on: ubuntu-latest
+
+        permissions:
+            contents: write
+
+        steps:
+            - name: Checkout pull request
+              if: github.event_name == 'pull_request'
+              uses: actions/checkout@v4
+              with:
+                  ref: ${{ github.event.pull_request.head.sha }}
+
+            - name: Checkout main
+              if: github.event_name == 'push'
+              uses: actions/checkout@v4
+
+            - name: Set up project
+              uses: ./.github/actions/setup
+
+            - name: Check formatting
+              id: format_check
+              continue-on-error: true
+              run: pnpm format:check
